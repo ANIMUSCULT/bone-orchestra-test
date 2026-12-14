@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bone Orchestra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;800&family=Grenze:wght@400;500&family=VT323&family=Noto+Sans+Ol+Chiki:wght@600&display=swap" rel="stylesheet">
+<style>
+/* Layout: the photograph is the instrument. Its keys, buttons, screen and skull are live;
+   a single quiet strip underneath holds everything the photo can't. */
+:root{
+  --bg:#050304; --line:#2b1d16; --line2:#4a3424; --text:#d9c7a7; --dim:#8a7660; --gold:#c9a45a; --red:#ff2a33; --redd:#5a070c;
+  --serif:'Grenze',Georgia,serif; --goth:'Grenze Gotisch','Grenze',serif; --vfd:'VT323',ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--serif);font-size:15px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:1px solid var(--gold);outline-offset:3px}
+
+/* ---------- the photograph, full screen ---------- */
+html,body{height:100%;overflow:hidden}
+.stage{position:fixed;inset:0;bottom:34px;display:grid;place-items:center;background:#000}
+.photo{position:relative;width:min(100vw,calc((100vh - 34px)*2000/1114));aspect-ratio:2000/1114;overflow:hidden;background:#000;user-select:none;-webkit-user-select:none}
+.photo img,.photo canvas,.photo svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.photo img{object-fit:cover}
+.photo.gl img{visibility:hidden}
+#gl{pointer-events:none}
+#fx{pointer-events:none;mix-blend-mode:screen}
+#ov{pointer-events:none}
+#keys{touch-action:none}
+#keys .w{fill:transparent;cursor:pointer}
+#keys .b{fill:transparent;cursor:pointer}
+#keys .w.hit{fill:rgba(255,30,40,.55)}
+#keys .b.hit{fill:rgba(255,40,50,.75)}
+#keys .ghost{fill:rgba(255,30,40,.28)}
+#keys .dot{fill:rgba(220,25,35,.85);pointer-events:none}
+#keys .dot.sa{fill:#c9a45a}
+#keys .lbl{font-family:var(--vfd);font-size:25px;fill:rgba(120,10,16,.85);pointer-events:none;text-anchor:middle}
+#keys .lbl.onb{fill:rgba(255,120,120,.9)}
+#keys .btn{fill:transparent;stroke:transparent;stroke-width:3;cursor:pointer}
+#keys .btn:hover{stroke:rgba(255,60,60,.6)}
+#keys .btn.on{stroke:var(--red);fill:rgba(255,30,40,.28);filter:drop-shadow(0 0 6px #ff2a33)}
+#keys .skull{fill:transparent;cursor:ns-resize}
+#keys .hot{fill:transparent;cursor:pointer}
+#keys .drag{fill:transparent;cursor:ns-resize}
+#keys .hot:hover,#keys .drag:hover{fill:rgba(255,220,180,.06)}
+.photo.shake{animation:shake .35s linear}
+@keyframes shake{20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
+
+#gate{position:absolute;inset:0;z-index:5;cursor:pointer;background:radial-gradient(ellipse at 50% 42%,rgba(0,0,0,0) 30%,rgba(0,0,0,.55));transition:opacity 1.6s ease}
+.photo:not(.gl) #gate{background:rgba(0,0,0,.9)}
+#gate.gone{opacity:0;pointer-events:none}
+#gate .ring{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#gate .ring g{transform-box:view-box;transform-origin:950px 470px;animation:ringturn 120s linear infinite}
+#gate .ring text{font-family:'Noto Sans Ol Chiki',sans-serif;font-weight:600;font-size:30px;letter-spacing:14px;fill:rgba(255,40,50,.5)}
+#gate .ring circle{fill:none;stroke:rgba(255,40,50,.16);stroke-width:1.5}
+@keyframes ringturn{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#gate .ring g{animation:none}}
+#gate .in{position:absolute;left:0;right:0;bottom:7%;text-align:center;padding:0 16px}
+#gate h1{margin:0;font-family:var(--goth);font-weight:800;font-size:clamp(34px,7vw,96px);line-height:.95;color:#f1e6d2;text-shadow:0 0 24px rgba(255,30,40,.6),0 3px 0 #000}
+#gate p{margin:12px 0 0;font-family:var(--vfd);font-size:clamp(16px,1.8vw,22px);color:var(--red);letter-spacing:.12em;text-shadow:0 0 10px rgba(255,30,40,.8);animation:breathe 4.5s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.45}}
+#gate .foot{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:28px;flex-wrap:wrap;color:var(--dim);font-size:12px;letter-spacing:.14em;padding:0 12px}
+#gate .foot b{color:var(--red);font-weight:500}
+@media (max-width:760px){#gate .in{bottom:16%}#gate .foot{font-size:10px;gap:10px}}
+
+/* ---------- the drawer ---------- */
+.strip{position:fixed;left:0;right:0;bottom:0;z-index:10;max-height:min(78vh,720px);overflow:auto;transform:translateY(calc(100% - 34px));transition:transform .45s cubic-bezier(.2,.8,.2,1);
+  background:rgba(6,3,4,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line2);
+  padding-block:0 24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.strip.open{transform:translateY(0)}
+.handle{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;height:34px;background:rgba(6,3,4,.96);border:0;border-bottom:1px solid var(--line);cursor:pointer;color:var(--dim);font-size:12px;letter-spacing:.24em;padding:0 4px}
+.handle b{font-family:var(--vfd);font-weight:400;font-size:18px;letter-spacing:.06em;color:var(--red);text-shadow:0 0 8px rgba(255,30,40,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.handle span{white-space:nowrap}
+.strip .inner{max-width:1600px;margin:0 auto;padding-top:10px}
+.row{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;border-top:1px solid var(--line)}
+.row:last-child{border-bottom:1px solid var(--line)}
+.cell{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:10px 16px;border-right:1px solid var(--line);min-width:0}
+.cell:last-child{border-right:0}
+.k{font-size:11px;letter-spacing:.22em;color:var(--dim);text-transform:uppercase}
+.v{font-family:var(--vfd);font-size:22px;line-height:1;color:var(--red);text-shadow:0 0 8px rgba(255,30,40,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v small{font-family:var(--serif);font-size:13px;color:var(--dim);text-shadow:none;margin-left:8px}
+.grow{flex:1 1 220px}
+select{background:transparent;border:0;border-bottom:1px solid var(--line2);padding:2px 0;font-family:var(--vfd);font-size:22px;color:var(--red);cursor:pointer}
+select option{background:#120708;color:var(--text)}
+.arrows{display:flex;align-items:center;gap:10px}
+.arrows button,.tog{background:none;border:1px solid var(--line2);color:var(--text);cursor:pointer;padding:5px 12px;font-size:14px;letter-spacing:.08em}
+.arrows button:hover,.tog:hover{border-color:var(--gold)}
+.tog.on{border-color:var(--red);color:#fff;background:var(--redd);box-shadow:0 0 14px rgba(255,30,40,.45)}
+.meter{position:relative;height:4px;width:160px;background:var(--line)}
+.meter i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,var(--redd),var(--red),#ffb070);box-shadow:0 0 8px var(--red)}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;width:100%}
+.sl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:10px 16px;border-right:1px solid var(--line);align-items:center}
+.sl label{font-size:11px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase}
+.sl output{font-family:var(--vfd);font-size:17px;color:var(--red)}
+.sl input{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:14px;background:transparent;cursor:pointer}
+.sl input::-webkit-slider-runnable-track{height:1px;background:var(--line2)}
+.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:14px;margin-top:-7px;background:var(--red);box-shadow:0 0 8px var(--red)}
+.sl input::-moz-range-track{height:1px;background:var(--line2)}
+.sl input::-moz-range-thumb{width:8px;height:13px;border:0;border-radius:0;background:var(--red)}
+.ch{padding:16px 16px 6px;width:100%}
+.chhead{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+.chhead h2{margin:0;font-family:var(--goth);font-weight:800;font-size:30px;color:#efe2cb}
+.chname{font-family:var(--vfd);font-size:22px;color:var(--red);text-shadow:0 0 8px rgba(255,30,40,.45)}
+.chnote{font-size:14px;color:var(--dim);font-style:italic;margin:4px 0 12px;max-width:70ch}
+.fam{display:grid;grid-template-columns:230px minmax(0,1fr);gap:10px;align-items:center;padding:4px 0}
+@media (max-width:760px){.fam{grid-template-columns:minmax(0,1fr)}}
+.fam h3{margin:0;font-family:var(--serif);font-weight:500;font-size:14px;letter-spacing:.06em;color:var(--fc)}
+.cells{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.cells.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:560px){.cells{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.c{background:none;border:1px solid var(--line);padding:5px 7px;text-align:left;cursor:pointer;color:var(--dim);min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c b{font-family:var(--vfd);font-weight:400;font-size:17px;color:var(--fc);margin-right:6px}
+.c:hover{border-color:var(--line2);color:var(--text)}
+.c.on{border-color:var(--red);color:#fff;background:var(--redd);box-shadow:0 0 12px rgba(255,30,40,.35)}
+.k kbd{font-family:var(--vfd);font-size:14px;letter-spacing:0;color:var(--red);border:1px solid var(--line2);padding:0 4px;text-transform:none}
+/* on-screen key strip: the computer keyboard's three playing rows */
+.kcell{gap:8px}
+.kstrip{display:flex;flex-direction:column;gap:4px;overflow-x:auto;padding-bottom:2px}
+.krow{display:flex;gap:4px;align-items:stretch}
+.krow.home{padding-left:calc(var(--kw) * .3)}
+.krow.bottom{padding-left:calc(var(--kw) * .8)}
+.kstrip{--kw:54px}
+.koct{flex:0 0 30px;align-self:center;font-family:var(--vfd);font-size:15px;color:var(--dim);text-align:right;padding-right:4px}
+.kk{flex:0 0 var(--kw);display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:1px;height:42px;padding:3px 6px;background:rgba(20,6,8,.7);border:1px solid var(--line2);color:var(--dim);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.kk b{font-family:var(--vfd);font-weight:400;font-size:19px;line-height:1;color:var(--text)}
+.kk i{font-style:normal;font-size:12px;line-height:1;letter-spacing:.04em;white-space:nowrap}
+.kk.sa{border-color:#6e5426}.kk.sa i{color:var(--gold)}
+.kk.far{opacity:.55}
+.kk:hover{border-color:var(--gold)}
+.kk.on{background:var(--redd);border-color:var(--red);box-shadow:0 0 14px rgba(255,30,40,.55);color:#fff}
+.kk.on b{color:#fff;text-shadow:0 0 8px #ff2a33}
+@media (max-width:760px){.kstrip{--kw:40px}.kk{height:38px;padding:2px 4px}.kk b{font-size:16px}.kk i{font-size:10px}.koct{flex-basis:22px}}
+/* voice list */
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px}
+.vc{background:none;border:1px solid var(--line);border-left:3px solid var(--vc);padding:5px 8px;text-align:left;cursor:pointer;color:var(--text);font-size:14px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vc small{display:block;font-size:11px;color:var(--dim);overflow:hidden;text-overflow:ellipsis}
+.vc:hover{border-color:var(--line2);border-left-color:var(--vc)}
+.vc.on{border-color:var(--red);border-left-color:var(--vc);background:var(--redd);color:#fff;box-shadow:0 0 12px rgba(255,30,40,.35)}
+#keys .lbl.alt{font-size:19px;opacity:.75}
+/* ---------- phones (2026-12-13) ----------
+   Portrait: the photo sits on top at full width and the altar controls are always open beneath it,
+   the key strip first and big enough to play with a thumb. Landscape keeps the full-screen photo.
+   iPhone rule (from Black Dragon): no backdrop-filter on phones, it starves the audio. */
+@media (max-width:1000px),(pointer:coarse){.strip{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(6,3,4,.97)}}
+@media (max-width:760px) and (orientation:portrait){
+  .stage{bottom:auto;height:calc(100vw * 1114 / 2000)}
+  .photo{width:100vw}
+  .strip,.strip.open{top:calc(100vw * 1114 / 2000);max-height:none;transform:none;transition:none;padding-left:0;padding-right:0}
+  .handle > span:first-child{display:none}
+  .handle{padding:0 10px}
+  .strip .inner{display:flex;flex-direction:column;padding-top:0}
+  .row:has(#kstrip){order:-2;border-top:0}
+  .row:has(#nightRow){order:-1}
+  .kstrip{--kw:calc((100vw - 72px) / 12);overflow:visible}
+  .krow{gap:2px}
+  .kk{height:54px;padding:3px 3px}
+  .kk b{font-size:18px}.kk i{font-size:10px}
+  .krow.home{padding-left:calc(var(--kw) * .3)}
+  .krow.bottom{padding-left:calc(var(--kw) * .6)}
+  .koct{flex-basis:20px;font-size:13px}
+  .cell{padding:10px 12px}
+  .row > .cell{flex-basis:50%}
+  .row > .cell.grow{flex-basis:100%}
+  select{font-size:20px}
+  .help{padding:12px 12px 0}
+  #gate h1{font-size:30px}
+  #gate p{font-size:14px;margin-top:6px}
+  #gate .in{bottom:6%}
+  #gate .foot{display:none}
+}
+.help{color:var(--dim);font-size:13px;line-height:1.7;padding:12px 16px 0}
+.help kbd{font-family:var(--vfd);font-size:16px;color:var(--red);border:1px solid var(--line2);padding:0 5px}
+.credit{color:var(--dim);font-size:13px;padding:6px 16px 0;letter-spacing:.06em}
+.credit b{color:var(--red);font-weight:500}
+@media (prefers-reduced-motion:reduce){.photo.shake{animation:none}}
+</style>
+</head>
+<body>
+<div class="stage"><div class="photo" id="photo">
+  <img id="img" src="altar.webp" alt="A horned skull altar wrapped in gold chains; skeletal clawed hands play a keyboard whose screen glows with red script.">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <canvas id="ov" aria-hidden="true"></canvas>
+  <svg id="keys" viewBox="0 0 2000 1114" preserveAspectRatio="xMidYMid slice" aria-label="Keyboard, voice buttons and the skull"></svg>
+  <div id="gate" role="button" tabindex="0" aria-label="Touch the skull to begin">
+    <svg class="ring" viewBox="0 0 2000 1114" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g>
+      <circle cx="950" cy="470" r="330"/><circle cx="950" cy="470" r="384"/>
+      <path id="ringPath" d="M950,113 a357,357 0 1,1 -0.1,0" fill="none"/>
+      <text><textPath href="#ringPath">ᱢᱟᱨᱟᱝ ᱵᱩᱨᱩ · ᱡᱟᱦᱮᱨ ᱮᱨᱟ · ᱵᱚᱝᱜᱟ · ᱢᱟᱨᱟᱝ ᱵᱩᱨᱩ · ᱡᱟᱦᱮᱨ ᱮᱨᱟ · ᱵᱚᱝᱜᱟ ·</textPath></text></g></svg>
+    <div class="in"><h1>Bone Orchestra</h1><p>TOUCH THE SKULL</p></div>
+    <div class="foot"><span>Headphones. Night. The lights off.</span><span>Made with <b>⛧ROKTOBIJASUR⛧</b> · ASUR EDITION</span></div>
+  </div>
+</div></div>
+
+<div class="strip" id="strip">
+  <button class="handle" id="handle" aria-expanded="false" aria-controls="strip"><span>▲ ALTAR CONTROLS · TAB</span><b id="hstat">—</b><span id="fsBtn" role="button" tabindex="0">FULL SCREEN</span></button>
+  <div class="inner">
+  <div class="row">
+    <div class="cell grow"><span class="k">Voice</span>
+      <div class="arrows"><button id="prevI" aria-label="Previous voice">‹</button><span class="v" id="voice">—</span><button id="nextI" aria-label="Next voice">›</button></div></div>
+    <div class="cell"><span class="k">Mode</span><select id="scale" aria-label="Mode"></select></div>
+    <div class="cell"><span class="k">Sa</span><select id="root" aria-label="Root frequency"></select></div>
+    <div class="cell"><span class="k">Octave · <kbd>-</kbd> <kbd>=</kbd></span>
+      <div class="arrows"><button id="octDn" aria-label="Octave down">−</button><span class="v" id="oct">—</span><button id="octUp" aria-label="Octave up">+</button></div></div>
+    <div class="cell"><span class="k">Touch · <kbd>9</kbd> <kbd>0</kbd></span>
+      <div class="arrows"><button id="velDn" aria-label="Softer touch">−</button><span class="v" id="vel">—</span><button id="velUp" aria-label="Harder touch">+</button></div></div>
+    <div class="cell"><span class="k">Agyasur's furnace</span><span class="v" id="fStage">ORE<small id="fGod">the red earth</small></span><div class="meter"><i id="fBar"></i></div></div>
+    <div class="cell"><span class="k">Powers</span>
+      <div class="arrows"><button class="tog" id="rakta">Raktabija</button><button class="tog" id="hammer">Hammer</button><button class="tog" id="drone">Tanpura</button></div></div>
+  </div>
+  <div class="row"><div class="cell grow kcell"><span class="k">Strike the keys · home row from Sa, top row an octave up, bottom row an octave down · <kbd>Shift</kbd> slides</span><div class="kstrip" id="kstrip"></div></div></div>
+  <div class="row"><div class="cell grow"><span class="k">Voices · click a name to hear it</span><div class="vgrid" id="vgrid"></div></div></div>
+  <div class="row"><div class="sliders">
+    <div class="sl"><label for="possession">Possession</label><output>0</output><input id="possession" type="range" min="0" max="100" value="0"></div>
+    <div class="sl"><label for="space">Chamber send</label><output>55</output><input id="space" type="range" min="0" max="100" value="55"></div>
+    <div class="sl"><label for="echo">Echo</label><output>22</output><input id="echo" type="range" min="0" max="100" value="22"></div>
+    <div class="sl"><label for="ornament">Ornaments</label><output>50</output><input id="ornament" type="range" min="0" max="100" value="50"></div>
+    <div class="sl"><label for="ensemble">Ensemble</label><output>35</output><input id="ensemble" type="range" min="0" max="100" value="35"></div>
+    <div class="sl"><label for="fert">Fertility</label><output>55</output><input id="fert" type="range" min="0" max="100" value="55"></div>
+    <div class="sl"><label for="vol">Master</label><output>80</output><input id="vol" type="range" min="0" max="100" value="80"></div>
+    <div class="sl"><label for="voiceVol">Voices</label><output>85</output><input id="voiceVol" type="range" min="0" max="100" value="85"></div>
+    <div class="sl"><label for="droneVol">Drone</label><output>50</output><input id="droneVol" type="range" min="0" max="100" value="50"></div>
+    <div class="sl"><label for="ambVol">Room</label><output>65</output><input id="ambVol" type="range" min="0" max="100" value="65"></div>
+    <div class="sl"><label for="deltaVol">Delta waves</label><output>25</output><input id="deltaVol" type="range" min="0" max="100" value="25"></div>
+  </div></div>
+  <div class="row"><div class="ch">
+    <div class="chhead"><h2 id="chTitle">100 Chambers</h2><span class="chname" id="cName">—</span></div>
+    <div class="chnote" id="cNote"></div>
+    <div id="grid"></div>
+  </div></div>
+  <div class="help">Type on your computer keyboard, drawer open or closed. The home row <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> <kbd>;</kbd> <kbd>'</kbd> climbs the mode from Sa, the top row <kbd>Q</kbd>…<kbd>]</kbd> starts an octave up and the bottom row <kbd>Z</kbd>…<kbd>/</kbd> an octave down. Every key is a note of the mode, never a wrong one. <kbd>-</kbd> <kbd>=</kbd> move the octave, <kbd>9</kbd> <kbd>0</kbd> soften or harden your touch, hold <kbd>Shift</kbd> to slide from the last note, <kbd>`</kbd> holds every note like a pedal, <kbd>⌫</kbd> silences them all. A Night sets the whole altar at once; THE BONES says what everything is, and <kbd>?</kbd> on the handle lays a note over every part. Letters on the photo's keys show where each typed note lands; red dots mark the mode's notes, gold marks Sa. Drag the skull to stoke the furnace, or hold it (or <kbd>Space</kbd>) to pump the bellows. <kbd>\</kbd> Raktabija, <kbd>Enter</kbd> hammer, <kbd>←</kbd> <kbd>→</kbd> voice, <kbd>↑</kbd> <kbd>↓</kbd> chamber, <kbd>Tab</kbd> opens and closes this drawer, <kbd>Esc</kbd> closes it.</div>
+  <div class="credit">Made with <b>⛧ROKTOBIJASUR⛧</b> · every sound synthesized live in your browser</div>
+  </div>
+</div>
+
+<script src="engine.js?v=23"></script>
+<script src="gl.js?v=23"></script>
+<script src="ui.js?v=23"></script>
+<script src="night.js?v=23"></script>
+</body>
+</html>
